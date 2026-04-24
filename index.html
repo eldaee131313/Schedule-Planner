@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schedule Planner</title>
+    <style>
+        body {
+            background-color: #2ecc71;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            transition: background 0.8s ease;
+        }
+        #chat-container {
+            width: 480px;
+            height: 720px;
+            background: white;
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+            overflow: hidden;
+            border: 2px solid #27ae60;
+        }
+        #messages {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background-image: linear-gradient(to bottom, #ffffff, #f9f9f9);
+        }
+        .msg {
+            padding: 14px 18px;
+            border-radius: 20px;
+            max-width: 85%;
+            font-size: 15px;
+            line-height: 1.6;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .bot {
+            background: #eafaf1;
+            align-self: flex-start;
+            border: 1px solid #d4efdf;
+            color: #1b5e20;
+            border-bottom-left-radius: 5px;
+        }
+        .user {
+            background: #3498db;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.3);
+        }
+        .options {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            align-self: flex-start;
+        }
+        .opt-btn {
+            background: white;
+            border: 2px solid #2ecc71;
+            color: #27ae60;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .opt-btn:hover {
+            background: #2ecc71;
+            color: white;
+            transform: scale(1.05);
+        }
+        #input-area {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #eee;
+            display: flex;
+            gap: 12px;
+        }
+        input {
+            flex: 1;
+            padding: 12px 18px;
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            outline: none;
+            font-size: 15px;
+            transition: 0.3s;
+        }
+        input:focus {
+            border-color: #2ecc71;
+        }
+        button#send-btn {
+            background: #2ecc71;
+            color: white;
+            border: none;
+            padding: 0 25px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+        }
+        button#send-btn:hover {
+            background: #27ae60;
+        }
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 13px;
+            background: white;
+        }
+        .schedule-table td, th {
+            border: 1px solid #eee;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #2ecc71;
+            color: rgb(115, 22, 22);
+        }
+        .highlight-hobi {
+            color: #e67e22;
+            font-style: italic;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div id="chat-container">
+    <div id="messages"></div>
+    <div id="input-area">
+        <input type="text" id="user-input" placeholder="Type here..." onkeypress="if(event.key==='Enter') handleSend()">
+        <button id="send-btn" onclick="handleSend()">Send</button>
+    </div>
+</div>
+
+<script>
+    let step = 0;
+    let userData = { mood: "", lessons: [], hobbies: "", bestDays: "" };
+    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    let startTime = new Date();
+
+    const hobbyVariations = {
+        "walk with dog": ["Take your dog for a run in the park", "Walk your loyal friend outside", "Spend time with your dog in fresh air"],
+        "gaming": ["Play some games", "Beat a new record", "Compete online with friends"],
+        "reading": ["Read new chapters", "Relax with a good book", "Dive into your book's world"]
+    };
+    setInterval(() => {
+        let diff = (new Date() - startTime) / 1000 / 60;
+        if (diff >= 30) {
+            addMessage("bot", "⚠️ Attention! 30 minutes have passed. Step away from the screen to rest your eyes!");
+            document.body.style.backgroundColor = "#e74c3c";
+        }
+    }, 60000);
+    function addMessage(sender, text, opts = []) {
+        const messagesDiv = document.getElementById('messages');
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `msg ${sender}`;
+        msgDiv.innerHTML = text;
+        messagesDiv.appendChild(msgDiv);
+        if (opts.length > 0) {
+            const optCont = document.createElement('div');
+            optCont.className = "options";
+            opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "opt-btn";
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    document.getElementById('user-input').value = opt;
+                    handleSend();
+                };
+                optCont.appendChild(btn);
+            });
+            messagesDiv.appendChild(optCont);
+        }
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+    function handleSend() {
+        const input = document.getElementById('user-input');
+        const text = input.value.trim();
+        if (!text) return;
+        addMessage("user", text);
+        input.value = "";
+        setTimeout(() => processStep(text), 700);
+    }
+    function processStep(text) {
+        const t = text.toLowerCase();
+        if (step === 0) {
+            userData.mood = t;
+            if (t.includes("angry") || t.includes("stressed")) {
+                addMessage("bot", "To calm down: breathe in for 4 seconds, hold for 4, exhale for 4... How do you feel now?", ["Better", "Still bad"]);
+                step = 1;
+            } 
+            else if (t.includes("sad") || t.includes("bad")) {
+                addMessage("bot", "It's okay, it will get better! Don't worry, I'm here for you. Let's look at your subjects to take your mind off things. Type your subjects (separated by commas):");
+                step = 2;
+            } 
+            else {
+                addMessage("bot", "Great! Staying positive is always good. Now tell me your subjects (e.g: Math, Physics):");
+                step = 2;
+            }
+        } 
+        else if (step === 1) {
+            if (t.includes("better") || t.includes("yes") || t.includes("good")) {
+                addMessage("bot", "Wonderful! I'm glad you feel calmer. Now send me your subjects and let's build a schedule:");
+            } 
+            else {
+                addMessage("bot", "That's okay, starting work will help you feel better. Type your subjects:");
+            }
+            step = 2;
+        } 
+        
+        else if (step === 2) {
+            userData.lessons = text.split(",").map(s => s.trim());
+            addMessage("bot", "What do you enjoy doing in your free time? (e.g: reading, gaming, walk with dog)");
+            step = 3;
+        } 
+        else if (step === 3) {
+            userData.hobbies = t;
+            addMessage("bot", "Which days of the week do you like the most? (e.g: Monday, Wednesday, Friday)");
+            step = 4;
+        } 
+        else if (step === 4) {
+            userData.bestDays = t;
+            addMessage("bot", "Awesome! Preparing your 'Ideal Planner'...");
+            setTimeout(generateSchedule, 1500);
+            step = 5;
+        } 
+        else {
+            if (t.includes("why")) {
+                addMessage("bot", "My algorithm is designed to serve both your rest and learning needs.");
+            } 
+            else {
+                addMessage("bot", "Understood. Do you have another question or something you'd like to change?");
+            }
+        }
+    }
+    function generateSchedule() {
+        let html = "<b>🗓 Your Weekly Plan:</b><table class='schedule-table'><tr><th>Day</th><th>Plan</th></tr>";
+        const dayMap = {
+            "monday": ["monday","mon"],
+            "tuesday": ["tuesday","tue"],
+            "wednesday": ["wednesday","wed"],
+            "thursday": ["thursday","thu"],
+            "friday": ["friday","fri"],
+            "saturday": ["saturday","sat"],
+            "sunday": ["sunday","sun"]
+        };
+        let chosenDaysRaw = userData.bestDays.split(",").map(d => d.trim().toLowerCase());
+        days.forEach((day) => {
+            let daily = [...userData.lessons].sort(() => Math.random() - 0.5);
+            let focus = daily[0];
+            let rest = daily.slice(1).join(", ");
+            let content = `<b>🎯 Focus: ${focus}</b><br>📚 Others: ${rest}`;
+
+            let showHobby = false;
+            const dayVariants = dayMap[day.toLowerCase()] || [day.toLowerCase()];
+            for (let g of dayVariants) {
+                if (chosenDaysRaw.includes(g)) {
+                    showHobby = true;
+                    break;
+                }
+            }
+            if (showHobby) {
+                let hStr = userData.hobbies;
+                for (let key in hobbyVariations) {
+                    if (userData.hobbies.includes(key)) {
+                        let v = hobbyVariations[key];
+                        hStr = v[Math.floor(Math.random() * v.length)];
+                    }
+                }
+                content += `<br><span class='highlight-hobi'>✨ ${hStr}</span>`;
+            }
+
+            html += `<tr><td>${day}</td><td>${content}</td></tr>`;
+        });
+        html += "</table><br>Did you like this schedule?";
+        addMessage("bot", html);
+    }
+    window.onload = () => {
+        setTimeout(() => {
+            addMessage("bot", "Hello! I'm your Schedule Planner. I will help you create an ideal and efficient weekly plan. How are you feeling today?", ["Happy", "Excited", "Bad", "Sad", "Angry"]);
+        }, 600);
+    };
+</script>
+</body>
+</html>
